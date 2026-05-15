@@ -1,0 +1,789 @@
+
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Forensic Analyst – FiveM</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Rajdhani:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg:        #0a0a0b;
+    --bg2:       #111114;
+    --bg3:       #18181c;
+    --surface:   #1e1e24;
+    --surface2:  #25252d;
+    --border:    #2e2e38;
+    --border2:   #3d3d4d;
+    --silver:    #a8a8b8;
+    --silver2:   #c8c8d8;
+    --text:      #e2e2ea;
+    --muted:     #6a6a7a;
+    --accent:    #b0b8cc;
+    --accent2:   #7a8499;
+    --red:       #cc4444;
+    --red2:      #ff5555;
+    --mono:      'Share Tech Mono', monospace;
+    --sans:      'Rajdhani', sans-serif;
+  }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    font-size: 17px;
+    line-height: 1.65;
+    overflow-x: hidden;
+  }
+
+  /* ── SCANLINE OVERLAY ── */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background: repeating-linear-gradient(
+      0deg,
+      transparent,
+      transparent 3px,
+      rgba(0,0,0,0.06) 3px,
+      rgba(0,0,0,0.06) 4px
+    );
+    pointer-events: none;
+    z-index: 9999;
+  }
+
+  /* ── NAV ── */
+  nav {
+    position: fixed;
+    top: 0; left: 0; right: 0;
+    z-index: 100;
+    background: rgba(10,10,11,0.88);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--border);
+    padding: 0 2rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: 56px;
+  }
+
+  .nav-logo {
+    font-family: var(--mono);
+    font-size: 13px;
+    color: var(--silver);
+    letter-spacing: 0.1em;
+  }
+
+  .nav-logo span { color: var(--red2); }
+
+  nav ul {
+    list-style: none;
+    display: flex;
+    gap: 2rem;
+  }
+
+  nav a {
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--muted);
+    text-decoration: none;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    transition: color 0.2s;
+  }
+
+  nav a:hover { color: var(--silver2); }
+
+  /* ── HERO ── */
+  #hero {
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    padding: 120px 2rem 80px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .hero-grid {
+    position: absolute;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(46,46,56,0.4) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(46,46,56,0.4) 1px, transparent 1px);
+    background-size: 48px 48px;
+    mask-image: radial-gradient(ellipse 80% 70% at 50% 50%, black 40%, transparent 100%);
+  }
+
+  .hero-inner {
+    max-width: 900px;
+    margin: 0 auto;
+    position: relative;
+    z-index: 2;
+  }
+
+  .hero-tag {
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--red2);
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    margin-bottom: 1.5rem;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .hero-tag::before {
+    content: '';
+    display: inline-block;
+    width: 20px;
+    height: 1px;
+    background: var(--red2);
+  }
+
+  h1 {
+    font-family: var(--sans);
+    font-size: clamp(2.8rem, 6vw, 5.5rem);
+    font-weight: 700;
+    line-height: 1.05;
+    letter-spacing: -0.01em;
+    color: var(--text);
+    margin-bottom: 0.4em;
+  }
+
+  h1 .dim { color: var(--muted); font-weight: 300; }
+
+  .hero-subtitle {
+    font-size: 1.1rem;
+    color: var(--silver);
+    max-width: 560px;
+    margin-bottom: 2.5rem;
+    font-weight: 400;
+  }
+
+  .btn-row { display: flex; gap: 1rem; flex-wrap: wrap; }
+
+  .btn {
+    font-family: var(--mono);
+    font-size: 12px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    text-decoration: none;
+    padding: 10px 24px;
+    border: 1px solid var(--border2);
+    color: var(--silver);
+    background: transparent;
+    cursor: pointer;
+    transition: all 0.2s;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .btn::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: var(--surface2);
+    transform: translateX(-100%);
+    transition: transform 0.25s ease;
+    z-index: -1;
+  }
+
+  .btn:hover { color: var(--text); border-color: var(--accent); }
+  .btn:hover::after { transform: translateX(0); }
+
+  .btn-primary {
+    background: var(--surface);
+    color: var(--text);
+    border-color: var(--border2);
+  }
+
+  /* ── SECTION ── */
+  section {
+    max-width: 900px;
+    margin: 0 auto;
+    padding: 100px 2rem;
+  }
+
+  .section-header {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    margin-bottom: 3rem;
+  }
+
+  .section-label {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--muted);
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+  }
+
+  .section-line {
+    flex: 1;
+    height: 1px;
+    background: var(--border);
+  }
+
+  h2 {
+    font-size: 2rem;
+    font-weight: 600;
+    color: var(--silver2);
+    margin-bottom: 0.3em;
+  }
+
+  /* ── ABOUT ── */
+  .about-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 3rem;
+    align-items: start;
+  }
+
+  @media (max-width: 640px) {
+    .about-grid { grid-template-columns: 1fr; }
+    nav ul { gap: 1rem; }
+    h1 { font-size: 2.4rem; }
+  }
+
+  .about-text p {
+    color: var(--silver);
+    margin-bottom: 1rem;
+    font-weight: 400;
+  }
+
+  .stat-block {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1px;
+    background: var(--border);
+    border: 1px solid var(--border);
+  }
+
+  .stat {
+    background: var(--bg2);
+    padding: 1.5rem;
+    text-align: center;
+  }
+
+  .stat-num {
+    font-family: var(--mono);
+    font-size: 2rem;
+    color: var(--silver2);
+    display: block;
+    line-height: 1;
+    margin-bottom: 4px;
+  }
+
+  .stat-label {
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.15em;
+  }
+
+  /* ── SERVICES ── */
+  #services { background: var(--bg2); max-width: 100%; }
+
+  #services > .inner {
+    max-width: 900px;
+    margin: 0 auto;
+    padding: 100px 2rem;
+  }
+
+  .services-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 1px;
+    background: var(--border);
+    border: 1px solid var(--border);
+    margin-top: 2.5rem;
+  }
+
+  .service-card {
+    background: var(--bg2);
+    padding: 2rem;
+    transition: background 0.25s;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .service-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+    background: var(--border2);
+    transition: background 0.25s;
+  }
+
+  .service-card:hover { background: var(--surface); }
+  .service-card:hover::before { background: var(--accent); }
+
+  .service-icon {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--red2);
+    letter-spacing: 0.1em;
+    margin-bottom: 1rem;
+  }
+
+  .service-title {
+    font-size: 1.15rem;
+    font-weight: 600;
+    color: var(--silver2);
+    margin-bottom: 0.6rem;
+  }
+
+  .service-desc {
+    font-size: 0.95rem;
+    color: var(--muted);
+    line-height: 1.6;
+  }
+
+  /* ── SKILLS ── */
+  .skills-list { display: flex; flex-direction: column; gap: 1.2rem; }
+
+  .skill-row { display: grid; grid-template-columns: 200px 1fr 48px; align-items: center; gap: 1rem; }
+
+  @media (max-width: 500px) {
+    .skill-row { grid-template-columns: 1fr; gap: 4px; }
+  }
+
+  .skill-name {
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--silver);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+
+  .skill-bar {
+    height: 3px;
+    background: var(--surface);
+    position: relative;
+    overflow: hidden;
+  }
+
+  .skill-fill {
+    position: absolute;
+    left: 0; top: 0; bottom: 0;
+    background: var(--accent);
+    animation: fillBar 1.4s ease forwards;
+    transform-origin: left;
+    width: 0;
+  }
+
+  @keyframes fillBar {
+    from { width: 0; }
+    to   { width: var(--pct); }
+  }
+
+  .skill-pct {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--muted);
+    text-align: right;
+  }
+
+  /* ── CASES / TIMELINE ── */
+  .timeline {
+    position: relative;
+    padding-left: 2rem;
+    border-left: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    gap: 2.5rem;
+  }
+
+  .tl-entry { position: relative; }
+
+  .tl-dot {
+    position: absolute;
+    left: -2.4rem;
+    top: 0.3rem;
+    width: 10px;
+    height: 10px;
+    border: 1px solid var(--accent2);
+    background: var(--bg);
+    transform: rotate(45deg);
+  }
+
+  .tl-meta {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--muted);
+    letter-spacing: 0.1em;
+    margin-bottom: 0.4rem;
+  }
+
+  .tl-title {
+    font-size: 1.05rem;
+    font-weight: 600;
+    color: var(--silver2);
+    margin-bottom: 0.3rem;
+  }
+
+  .tl-body {
+    font-size: 0.95rem;
+    color: var(--silver);
+  }
+
+  .tag {
+    display: inline-block;
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    padding: 2px 8px;
+    border: 1px solid var(--border2);
+    color: var(--muted);
+    margin: 4px 4px 0 0;
+  }
+
+  .tag-red { border-color: #6a2a2a; color: var(--red2); }
+
+  /* ── CONTACT ── */
+  #contact { background: var(--bg2); max-width: 100%; }
+
+  #contact > .inner {
+    max-width: 900px;
+    margin: 0 auto;
+    padding: 100px 2rem;
+  }
+
+  .contact-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 1rem;
+    margin-top: 2.5rem;
+  }
+
+  @media (max-width: 640px) {
+    .contact-grid { grid-template-columns: 1fr; }
+  }
+
+  .contact-item {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 1.2rem;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    transition: border-color 0.2s;
+    border-radius: 8px;
+    text-align: center;
+    align-items: center;
+  }
+
+  .contact-item:hover { border-color: var(--border2); }
+
+  .contact-type {
+    font-family: var(--mono);
+    font-size: 15px;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.18em;
+  }
+
+  .contact-value {
+    font-size: 1.05rem;
+    font-weight: 600;
+    color: var(--silver2);
+  }
+
+  .contact-note {
+    font-size: 0.85rem;
+    color: var(--muted);
+  }
+
+  /* ── FOOTER ── */
+  footer {
+    border-top: 1px solid var(--border);
+    padding: 2rem;
+    text-align: center;
+  }
+
+  .footer-text {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--muted);
+    letter-spacing: 0.1em;
+  }
+
+  /* ── DIVIDER ── */
+  .full-divider {
+    height: 1px;
+    background: var(--border);
+    width: 100%;
+  }
+</style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav>
+  <div class="nav-logo"><span>//</span> FORENSIC_ANALYST</div>
+  <ul>
+    <li><a href="#about">About</a></li>
+    <li><a href="#services">Services</a></li>
+    <li><a href="#skills">Skills</a></li>
+    <li><a href="#cases">Cases</a></li>
+    <li><a href="#contact">Contact</a></li>
+  </ul>
+</nav>
+
+<!-- HERO -->
+<section id="hero">
+  <div class="hero-grid"></div>
+  <div class="hero-inner">
+    <div class="hero-tag">FiveM · Cheat Detection · Manual Review</div>
+    <h1>
+      Doni<br>
+      <span class="dim">Analyst</span>
+    </h1>
+    <p class="hero-subtitle">
+      Spezialisiert auf die Analyse und Erkennung von Cheats in FiveM-Umgebungen –
+      automatisierte Scans und präzise manuelle Überprüfungen für sichere Server.
+    </p>
+    <div class="btn-row">
+      <a href="#services" class="btn btn-primary">Leistungen ansehen</a>
+      <a href="#contact" class="btn">Kontakt aufnehmen</a>
+    </div>
+  </div>
+</section>
+
+<div class="full-divider"></div>
+
+<!-- ABOUT -->
+<section id="about">
+  <div class="section-header">
+    <span class="section-label">01 // Über mich</span>
+    <div class="section-line"></div>
+  </div>
+  <div class="about-grid">
+    <div class="about-text">
+      <h2>Wer bin ich</h2>
+      <p>
+        Ich bin Doni, 16 Jahre alt und Analyst mit Fokus auf FiveM-Cheaterkennung. 
+        Meine Arbeit umfasst sowohl automatisierte forensische Scans als auch 
+        detaillierte manuelle Checks, um Cheater auf Servern zuverlässig zu identifizieren. 
+        Außerdem habe ich schon zahlreiche Server bei der Unterstützung im Bereich Analyse und Erkennung von Cheats geholfen.
+      </p>
+      <p>
+       
+      </p>
+    </div>
+    <div class="stat-block">
+      <div class="stat">
+        <span class="stat-num">100+</span>
+        <!-- Zahl anpassen -->
+        <span class="stat-label">Cheater entdeckt</span>
+      </div>
+      <div class="stat">
+        <span class="stat-num">10+</span>
+        <!-- Zahl anpassen -->
+        <span class="stat-label">Server geschützt</span>
+      </div>
+      <div class="stat">
+        <span class="stat-num">300+</span>
+        <!-- Zahl anpassen -->
+        <span class="stat-label">Scans durchgeführt</span>
+      </div>
+      <div class="stat">
+        <span class="stat-num">12+</span>
+        <!-- Zahl anpassen -->
+        <span class="stat-label">Monate Erfahrung</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="full-divider"></div>
+
+<!-- SERVICES -->
+<div id="services">
+  <div class="inner">
+    <div class="section-header">
+      <span class="section-label">02 // Leistungen</span>
+      <div class="section-line"></div>
+    </div>
+    <h2>Was ich anbiete</h2>
+
+    <div class="services-grid">
+
+      <div class="service-card">
+        <div class="service-icon">[01]</div>
+        <div class="service-title">Echo Scans</div>
+        <p class="service-desc">
+          Automatisierte Echo Analysen von Spielerdaten, Logfiles und
+          Verhaltensmuster zur Erkennung gängiger und unbekannter Cheats.
+        </p>
+      </div>
+
+      <div class="service-card">
+        <div class="service-icon">[02]</div>
+        <div class="service-title">Manueller Check</div>
+        <p class="service-desc">
+          Individuelle Überprüfung einzelner Spieler – direkte Beobachtung,
+          Auswertung von Logs und Bewertung verdächtiger Aktivitäten auf dem PC.
+        </p>
+      </div>
+
+      <div class="service-card">
+        <div class="service-icon">[03]</div>
+        <div class="service-title">Saubere Analysen</div>
+        <p class="service-desc">
+          Detallierte Analysen und auswerten der Scan Results. 
+        </p>
+      </div>
+
+      <div class="service-card">
+        <div class="service-icon">[04]</div>
+        <div class="service-title">Aktivität</div>
+        <p class="service-desc">
+         Außerdem biete ich regelmäßige Aktivität auf dem Server an, um verdächtige Spieler zu beobachten und schnell auf neue Cheats zu reagieren, bzw. diese außerdem in Detections einzubauen.
+        </p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="full-divider"></div>
+
+<!-- SKILLS -->
+<section id="skills">
+  <div class="section-header">
+    <span class="section-label">03 // Kenntnisse</span>
+    <div class="section-line"></div>
+  </div>
+  <h2>Technische Skills</h2>
+
+  <!-- Prozentwerte nach Belieben anpassen -->
+  <div class="skills-list" style="margin-top: 2.5rem;">
+    <div class="skill-row">
+      <span class="skill-name">Echo Analysen Erfahrung</span>
+      <div class="skill-bar"><div class="skill-fill" style="--pct: 90%"></div></div>
+      <span class="skill-pct">90%</span>
+    </div>
+    <div class="skill-row">
+      <span class="skill-name">Manuelle Analysen Erfahrung</span>
+      <div class="skill-bar"><div class="skill-fill" style="--pct: 65%"></div></div>
+      <span class="skill-pct">65%</span>
+    </div>
+    <div class="skill-row">
+      <span class="skill-name">Website Entwicklung</span>
+      <div class="skill-bar"><div class="skill-fill" style="--pct: 86%"></div></div>
+      <span class="skill-pct">86%</span>
+    </div>
+    <div class="skill-row">
+      <span class="skill-name">HTML Kenntnisse</span>
+      <div class="skill-bar"><div class="skill-fill" style="--pct: 80%"></div></div>
+      <span class="skill-pct">80%</span>
+    </div>
+    <div class="skill-row">
+      <span class="skill-name">Detection Entwicklung</span>
+      <div class="skill-bar"><div class="skill-fill" style="--pct: 40%"></div></div>
+      <span class="skill-pct">40%</span>
+    </div>
+  </div>
+</section>
+
+<div class="full-divider"></div>
+
+<!-- CASES / ERFAHRUNG -->
+<section id="cases">
+  <div class="section-header">
+    <span class="section-label">04 // Erfahrungen & Cases</span>
+    <div class="section-line"></div>
+  </div>
+  <h2>Bearbeitete Fälle</h2>
+
+  <div class="timeline" style="margin-top: 2.5rem;">
+
+    <div class="tl-entry">
+      <div class="tl-dot"></div>
+      <div class="tl-meta">März 2026</div>
+      <div class="tl-title">No Traces Bypass Detected</div>
+      <p class="tl-body">
+        <!-- Fallbeschreibung einfügen -->
+        Event Viewer -> Inject Datei gefunden -> NvidiaOverlayUi64.exe
+      </p>
+      <div style="margin-top: 8px;">
+        <span class="tag tag-red">Bypass</span>
+        <span class="tag">Manual Check</span>
+        <span class="tag">Log-Analyse</span>
+      </div>
+    </div>
+
+    <div class="tl-entry">
+      <div class="tl-dot"></div>
+      <div class="tl-meta">April 2026</div>
+      <div class="tl-title">Dyor Bypass Detected</div>
+      <p class="tl-body">
+        <!-- Fallbeschreibung einfügen -->
+        Echo Scan -> Dateireste gefunden
+      </p>
+      <div style="margin-top: 8px;">
+        <span class="tag tag-red">Bypass</span>
+        <span class="tag">Echo Scan</span>
+        <span class="tag">Custom Detections</span>
+    </div>
+    </div>
+
+
+
+  </div>
+</section>
+
+<div class="full-divider"></div>
+
+<!-- CONTACT -->
+<div id="contact">
+  <div class="inner">
+    <div class="section-header">
+      <span class="section-label">05 // Kontakt</span>
+      <div class="section-line"></div>
+    </div>
+    <h2>Erreichbarkeit</h2>
+
+    <div class="contact-grid">
+
+      <div class="contact-item">
+        <span class="contact-type">Discord</span>
+        <a href="https://discord.gg/E4n2BZqvhb" class="btn btn-primary" target="_blank" rel="noopener noreferrer" style="background: linear-gradient(135deg, #5865F2, #4752C4); border-color: transparent; margin-top: 6px; font-size: 11px; padding: 8px 12px;">
+          Discord beitreten
+        </a>
+      </div>
+
+      <div class="contact-item">
+        <span class="contact-type">E-Mail</span>
+        <span class="contact-value" style="font-size: 0.9rem; font-weight: 500;">cookie227@protonmail.com</span>
+      </div>
+
+      <div class="contact-item">
+        <span class="contact-type">Discord Tag</span>
+        <span class="contact-value" style="font-size: 0.9rem; font-weight: 500;">yeexzy030.</span>
+      </div>
+
+    </div>
+  </div>
+
+
+<!-- FOOTER -->
+<footer>
+  <p class="footer-text">
+    &copy; 2025 &nbsp;·&nbsp; FORENSIC_ANALYST &nbsp;·&nbsp; FiveM CHEAT DETECTION
+    &nbsp;·&nbsp; <span style="color: var(--red2);">status: active</span>
+  </p>
+</footer>
+
+</body>
+</html>
